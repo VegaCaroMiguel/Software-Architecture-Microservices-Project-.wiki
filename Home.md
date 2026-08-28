@@ -1,99 +1,99 @@
 # Provesi · Microservices Engineering Wiki
 
 > **Sprint 4 — Architecture & Quality Attributes**  
-> Documentación de arquitectura, experimentos controlados, resultados medidos y decisiones de ingeniería.
+> Architecture documentation, controlled experiments, measured results, and engineering decisions.
 
-| Área | Resultado principal | Estado |
+| Quality attribute | Primary result | Status |
 | --- | --- | --- |
-| **Latencia · ASR #42** | 320 ms promedio, 378 ms máximo y 0.00% de errores con 100 usuarios concurrentes | **CUMPLE** |
-| **Seguridad · ASR #45** | AWS WAF bloqueó tráfico excesivo con HTTP 403 sin bloquear a un cliente legítimo | **PARCIALMENTE VERIFICADO** |
-| **Mantenibilidad · ASR #27** | Contrato de medición y plan experimental definidos | **VALIDACIÓN PENDIENTE** |
+| **Latency · ASR #42** | 320 ms average, 378 ms maximum, and 0.00% errors with 100 concurrent users | **PASS** |
+| **Security · ASR #45** | AWS WAF blocked excessive traffic with HTTP 403 while preserving legitimate access | **PARTIALLY VERIFIED** |
+| **Maintainability · ASR #27** | Measurement contract and experimental plan defined | **VALIDATION PENDING** |
 
-## Resumen ejecutivo
+## Executive summary
 
-Esta Wiki documenta el diseño y la validación de tres atributos de calidad de la arquitectura de microservicios de Provesi:
+This Wiki documents the design and validation of three quality attributes within the Provesi microservices architecture:
 
-1. **Latencia:** la consulta detallada de un producto debe responder en menos de un segundo bajo la carga normal de 100 usuarios concurrentes.
-2. **Seguridad y disponibilidad:** una fuente que genere tráfico excesivo debe ser bloqueada temporalmente sin afectar a usuarios legítimos provenientes de otras direcciones IP.
-3. **Mantenibilidad:** una nueva regla de validación debe implementarse en un microservicio independiente, sin modificar Productos ni Pedidos y conservando los criterios de calidad del código.
+1. **Latency:** a detailed product query must respond in less than one second under the expected load of 100 concurrent users.
+2. **Security and availability:** a source generating excessive traffic must be temporarily blocked without affecting legitimate users from other IP addresses.
+3. **Maintainability:** a new validation rule must be implemented in an independent microservice without modifying Productos or Pedidos while preserving existing behavior.
 
-La documentación separa explícitamente:
+The documentation explicitly separates:
 
-- Diseño arquitectónico.
-- Configuración del experimento.
-- Resultados medidos.
-- Interpretaciones técnicas.
-- Limitaciones y evidencia pendiente.
+- Architecture design.
+- Experiment configuration.
+- Measured results.
+- Technical interpretation.
+- Limitations and missing evidence.
 
-## Arquitectura evaluada
+## Evaluated architecture
 
 ```mermaid
 flowchart TB
-    C["Clientes API<br/>JMeter · Postman · Aplicación"] --> CF["Amazon CloudFront"]
+    C["API Clients<br/>JMeter · Postman · Application"] --> CF["Amazon CloudFront"]
     CF --> WAF["AWS WAF<br/>Rate-based Protection"]
     WAF --> ALB["Application Load Balancer<br/>Path Routing"]
-    ALB --> P["Microservicio Productos<br/>Spring Boot · ECS Fargate"]
+    ALB --> P["Productos Microservice<br/>Spring Boot · ECS Fargate"]
     P --> DB["Amazon RDS PostgreSQL"]
 ```
 
 > [!NOTE]
-> El diagrama representa la ruta directamente evaluada por los experimentos de latencia y seguridad. Los demás microservicios permanecen desacoplados y fuera del camino crítico medido.
+> This diagram represents the request path directly evaluated by the latency and security experiments. Other microservices remain independently deployable and outside the measured critical path.
 
-## Stack tecnológico
+## Technology stack
 
-| Capa | Tecnologías |
+| Layer | Technologies |
 | --- | --- |
-| **Backend** | Spring Boot, Django y Go |
-| **APIs** | REST/HTTP y JSON |
-| **Contenedores** | Docker y Amazon ECR |
-| **Ejecución** | Amazon ECS Fargate |
-| **Enrutamiento** | Application Load Balancer |
-| **Seguridad perimetral** | Amazon CloudFront y AWS WAF |
-| **Persistencia** | PostgreSQL y MongoDB según el microservicio |
-| **Observabilidad** | Amazon CloudWatch |
-| **Pruebas** | Apache JMeter y Postman |
+| **Backend** | Spring Boot, Django, and Go |
+| **APIs** | REST/HTTP and JSON |
+| **Containers** | Docker and Amazon ECR |
+| **Runtime** | Amazon ECS Fargate |
+| **Routing** | Application Load Balancer |
+| **Edge security** | Amazon CloudFront and AWS WAF |
+| **Persistence** | PostgreSQL and MongoDB, depending on the microservice |
+| **Observability** | Amazon CloudWatch |
+| **Testing** | Apache JMeter and Postman |
 
 ## Quality Attribute Scorecard
 
-| ASR | Criterio | Evidencia principal | Estado |
+| ASR | Acceptance criterion | Primary evidence | Status |
 | --- | --- | --- | --- |
-| **Latencia #42** | Respuesta < 1 s con 100 usuarios concurrentes | 320 ms promedio, 378 ms máximo, 0.00% errores | **CUMPLE** |
-| **Seguridad #45 · bloqueo** | Bloquear una IP que supere 120 solicitudes/minuto | 119 respuestas HTTP 403 en la ejecución documentada | **CUMPLE** |
-| **Seguridad #45 · disponibilidad** | Otra IP conserva acceso con latencia < 1.5 s | HTTP 200 en 138 ms | **CUMPLE EN LA OBSERVACIÓN** |
-| **Seguridad #45 · mitigación** | Mitigación ≤ 30 s después de superar el umbral | No se suministraron timestamps suficientes | **EVIDENCIA PENDIENTE** |
-| **Mantenibilidad #27** | < 4 h, duplicación ≤ 1%, complejidad < 10, éxito ≥ 99% a 150 TPS | Plan de medición definido | **VALIDACIÓN PENDIENTE** |
+| **Latency #42** | Response time < 1 s with 100 concurrent users | 320 ms average, 378 ms maximum, 0.00% errors | **PASS** |
+| **Security #45 · Blocking** | Block an IP exceeding 120 requests/minute | 119 HTTP 403 responses in the documented run | **PASS** |
+| **Security #45 · Availability** | Another IP retains access with latency < 1.5 s | HTTP 200 in 138 ms | **PASS FOR THE OBSERVATION** |
+| **Security #45 · Mitigation** | Mitigation ≤ 30 s after crossing the threshold | Required timestamps were not supplied | **EVIDENCE PENDING** |
+| **Maintainability #27** | < 4 h, duplication ≤ 1%, complexity < 10, success ≥ 99% at 150 TPS | Measurement plan defined | **VALIDATION PENDING** |
 
-## Documentación
+## Documentation
 
-### Liderazgo y estándares
+### Leadership and standards
 
-- [Líder · Sprint 4](Lider)
+- [Sprint 4 Engineering Leadership](Leader)
 
-### Experimento de latencia
+### Latency experiment
 
-- [Diseño](Experimento-Latencia-Diseno)
-- [Implementación y resultados](Experimento-Latencia-Implementacion)
+- [Design](Latency-Experiment-Design)
+- [Implementation and Results](Latency-Experiment-Implementation)
 
-### Experimento de seguridad
+### Security experiment
 
-- [Diseño](Experimento-Seguridad-Diseno)
-- [Implementación y resultados](Experimento-Seguridad-Implementacion)
+- [Design](Security-Experiment-Design)
+- [Implementation and Results](Security-Experiment-Implementation)
 
-### Mantenibilidad
+### Maintainability
 
-- [ASR de Mantenibilidad](ASR-Mantenibilidad)
+- [Maintainability ASR](Maintainability-ASR)
 
-## Principios de documentación
+## Documentation principles
 
-- **Evidencia antes que afirmaciones:** cada conclusión se relaciona con un resultado observable.
-- **Reproducibilidad:** se documentan endpoints, cargas, umbrales y herramientas.
-- **Trazabilidad:** cada ASR se conecta con criterios de aceptación y evidencia.
-- **Portabilidad:** los diagramas se mantienen como Mermaid y las imágenes usan rutas relativas.
-- **Transparencia:** las métricas no disponibles se reportan como pendientes y no se aproximan.
-- **Alcance controlado:** no se realizan afirmaciones de capacidad mayores que las pruebas ejecutadas.
+- **Evidence before claims:** every conclusion is connected to an observable result.
+- **Reproducibility:** endpoints, workloads, thresholds, and tools are documented.
+- **Traceability:** each ASR maps to acceptance criteria and evidence.
+- **Portability:** diagrams use Mermaid and images use relative paths.
+- **Transparency:** unavailable metrics are reported as pending rather than estimated.
+- **Controlled scope:** the documentation does not make capacity claims beyond the executed tests.
 
 ---
 
-**Proyecto:** Provesi / Inventum  
+**Project:** Provesi / Inventum  
 **Sprint:** 4  
-**Responsable de documentación:** Miguel Vega
+**Documentation owner:** Miguel Vega
